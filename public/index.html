@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime List Browser</title>
+    <link rel="stylesheet" href="styles.css?v=20261118T002200Z">
+</head>
+<body class="no-scroll">
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loader"></div>
+        <p>Loading Top Anime from MyAnimeList...</p>
+        <p id="loading-status" class="loading-status"></p>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="app hidden">
+        <!-- Fixed Header -->
+        <header class="header-fixed">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>🎌 MAL Top Anime</h1>
+                    <div class="rank-badge-header" id="rank-badge">#1</div>
+                </div>
+                <div class="header-right">
+                    <div class="progress-info">
+                        <div class="progress-stats">
+                            <p class="progress-text" id="progress-text">0 reviewed</p>
+                            <p class="watched-counter" id="watched-counter">✅ 0 watched</p>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                    </div>
+                    <button class="btn-history" id="btn-history" title="View History & Fix Mistakes">
+                        📋 History
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- History Panel (Slide-in from right) -->
+        <div class="history-panel" id="history-panel">
+            <div class="history-header">
+                <h2>📋 Review History</h2>
+                <button class="btn-close-history" id="btn-close-history">✕</button>
+            </div>
+            <div class="history-content" id="history-content">
+                <p class="history-empty">No anime reviewed yet</p>
+            </div>
+        </div>
+        <div class="history-overlay" id="history-overlay"></div>
+
+        <!-- Image Modal (Full Size Popup) -->
+        <div class="image-modal" id="image-modal">
+            <div class="image-modal-overlay" id="image-modal-overlay"></div>
+            <div class="image-modal-content">
+                <button class="image-modal-close" id="image-modal-close">✕</button>
+                <img id="image-modal-img" src="" alt="Full size image">
+            </div>
+        </div>
+
+        <!-- Main Content (No Scroll) -->
+        <main class="main-viewport">
+            <!-- Left Side: Single Main Thumbnail -->
+            <div class="main-thumbnail-container">
+                <img id="main-thumbnail" class="main-thumbnail" src="" alt="Anime cover">
+                <div class="thumbnail-info">
+                    <h2 class="anime-title" id="anime-title">Loading...</h2>
+                    <h3 class="anime-title-alt" id="anime-title-alt"></h3>
+                    <div class="anime-meta">
+                        <span class="score" id="anime-score">★ 0.00</span>
+                        <span class="rank-text" id="anime-rank">Rank #1</span>
+                    </div>
+                    <a id="mal-link" href="#" target="_blank" rel="noopener noreferrer" class="mal-button">
+                        View on MAL
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Side: Gallery Grid -->
+            <div class="gallery-section">
+                <div id="gallery-grid" class="gallery-grid">
+                    <!-- Additional images will be added dynamically -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Fixed Action Buttons -->
+        <div class="action-buttons-fixed">
+            <button class="btn btn-undo" id="btn-undo" title="Undo last action">
+                <span class="btn-icon">↶</span>
+                <span class="btn-text">Undo</span>
+            </button>
+            <button class="btn btn-skip" id="btn-skip">
+                <span class="btn-icon">⏭️</span>
+                <span class="btn-text">Skip</span>
+            </button>
+            <button class="btn btn-watched" id="btn-watched">
+                <span class="btn-icon">✅</span>
+                <span class="btn-text">Watched</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Error Screen -->
+    <div id="error-screen" class="error-screen hidden">
+        <div class="error-content">
+            <h2>⚠️ Error Loading Data</h2>
+            <p id="error-message">Something went wrong. Please try again.</p>
+            <button class="btn btn-retry" onclick="location.reload()">Retry</button>
+        </div>
+    </div>
+
+    <script src="app.js?v=20261118T002200Z"></script>
+</body>
+</html>
+

@@ -1,0 +1,9 @@
+node_modules/
+watched.txt
+progress.json
+data/
+.env
+*.log
+.DS_Store
+data/anime_cache.json
+data/image_cache.json
