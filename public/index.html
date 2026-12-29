@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anime List Browser</title>
-    <link rel="stylesheet" href="styles.css?v=20261118T002200Z">
+    <link rel="stylesheet" href="styles.css?v=20261224T193400Z">
 </head>
 <body class="no-scroll">
     <!-- Loading Screen -->
     <div id="loading-screen" class="loading-screen">
         <div class="loader"></div>
-        <p>Loading Top Anime from MyAnimeList...</p>
+        <p>Loading Popular Anime from MyAnimeList...</p>
         <p id="loading-status" class="loading-status"></p>
     </div>
 
@@ -20,7 +20,7 @@
         <header class="header-fixed">
             <div class="header-content">
                 <div class="header-left">
-                    <h1>🎌 MAL Top Anime</h1>
+                    <h1>🎌 MAL Popular Anime</h1>
                     <div class="rank-badge-header" id="rank-badge">#1</div>
                 </div>
                 <div class="header-right">
@@ -33,6 +33,12 @@
                             <div class="progress-fill" id="progress-fill"></div>
                         </div>
                     </div>
+                    <button class="btn-search" id="btn-rerank" title="Re-run Unskipped Predictor and re-sort">
+                        🔄 Re-rank
+                    </button>
+                    <button class="btn-search" id="btn-search" title="Search & Edit Any Anime (/)">
+                        🔍 Search
+                    </button>
                     <button class="btn-history" id="btn-history" title="View History & Fix Mistakes">
                         📋 History
                     </button>
@@ -46,11 +52,44 @@
                 <h2>📋 Review History</h2>
                 <button class="btn-close-history" id="btn-close-history">✕</button>
             </div>
+            <div class="history-filters" id="history-filters">
+                <button class="history-filter-btn active" data-filter="all">All</button>
+                <button class="history-filter-btn" data-filter="Watching">Watching</button>
+                <button class="history-filter-btn" data-filter="Completed">Completed</button>
+                <button class="history-filter-btn" data-filter="On-Hold">On-Hold</button>
+                <button class="history-filter-btn" data-filter="Dropped">Dropped</button>
+                <button class="history-filter-btn" data-filter="Plan to Watch">Plan to Watch</button>
+                <button class="history-filter-btn" data-filter="skipped">Skipped</button>
+            </div>
             <div class="history-content" id="history-content">
                 <p class="history-empty">No anime reviewed yet</p>
             </div>
         </div>
         <div class="history-overlay" id="history-overlay"></div>
+
+        <!-- Search Modal -->
+        <div class="search-modal" id="search-modal" aria-hidden="true">
+            <div class="search-modal-overlay" id="search-modal-overlay"></div>
+            <div class="search-modal-content" role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
+                <div class="search-modal-header">
+                    <h2 id="search-modal-title">🔍 Search &amp; Edit Anime</h2>
+                    <button class="btn-close-search" id="btn-close-search" title="Close (Esc)">✕</button>
+                </div>
+                <div class="search-input-wrapper">
+                    <input
+                        type="text"
+                        id="search-input"
+                        class="search-input"
+                        placeholder="Search by title, English/Japanese title, or MAL ID..."
+                        autocomplete="off"
+                    >
+                    <button class="btn-clear-search hidden" id="btn-clear-search" title="Clear search">✕</button>
+                </div>
+                <div class="search-results" id="search-results">
+                    <p class="search-placeholder">Type to search across all loaded anime and your watched list.</p>
+                </div>
+            </div>
+        </div>
 
         <!-- Image Modal (Full Size Popup) -->
         <div class="image-modal" id="image-modal">
@@ -64,14 +103,14 @@
         <!-- Main Content (No Scroll) -->
         <main class="main-viewport">
             <!-- Left Side: Single Main Thumbnail -->
-            <div class="main-thumbnail-container">
+            <div class="main-thumbnail-container" id="main-thumbnail-container">
                 <img id="main-thumbnail" class="main-thumbnail" src="" alt="Anime cover">
                 <div class="thumbnail-info">
                     <h2 class="anime-title" id="anime-title">Loading...</h2>
                     <h3 class="anime-title-alt" id="anime-title-alt"></h3>
                     <div class="anime-meta">
                         <span class="score" id="anime-score">★ 0.00</span>
-                        <span class="rank-text" id="anime-rank">Rank #1</span>
+                        <span class="rank-text" id="anime-rank">Popularity #1</span>
                     </div>
                     <a id="mal-link" href="#" target="_blank" rel="noopener noreferrer" class="mal-button">
                         View on MAL
@@ -80,26 +119,53 @@
             </div>
 
             <!-- Right Side: Gallery Grid -->
-            <div class="gallery-section">
+            <div class="gallery-section" id="gallery-section">
                 <div id="gallery-grid" class="gallery-grid">
                     <!-- Additional images will be added dynamically -->
                 </div>
+            </div>
+
+            <!-- Completion Screen (Hidden until all loaded anime are reviewed) -->
+            <div id="completion-view" class="hidden" style="display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; padding: 60px; text-align: center; background: var(--bg-medium);">
             </div>
         </main>
 
         <!-- Fixed Action Buttons -->
         <div class="action-buttons-fixed">
-            <button class="btn btn-undo" id="btn-undo" title="Undo last action">
+            <button class="btn btn-undo" id="btn-undo" title="Undo last action (U / Ctrl+Z)">
                 <span class="btn-icon">↶</span>
                 <span class="btn-text">Undo</span>
+                <span class="btn-shortcut">U</span>
             </button>
-            <button class="btn btn-skip" id="btn-skip">
+            <button class="btn btn-skip" id="btn-skip" title="Skip (S / N)">
                 <span class="btn-icon">⏭️</span>
                 <span class="btn-text">Skip</span>
+                <span class="btn-shortcut">S</span>
             </button>
-            <button class="btn btn-watched" id="btn-watched">
+            <button class="btn btn-watching" id="btn-watching" title="Watching (1 / W)">
+                <span class="btn-icon">▶️</span>
+                <span class="btn-text">Watching</span>
+                <span class="btn-shortcut">1 / W</span>
+            </button>
+            <button class="btn btn-watched" id="btn-watched" title="Completed (2 / C)">
                 <span class="btn-icon">✅</span>
-                <span class="btn-text">Watched</span>
+                <span class="btn-text">Completed</span>
+                <span class="btn-shortcut">2 / C</span>
+            </button>
+            <button class="btn btn-onhold" id="btn-onhold" title="On-Hold (3 / O)">
+                <span class="btn-icon">⏸️</span>
+                <span class="btn-text">On-Hold</span>
+                <span class="btn-shortcut">3 / O</span>
+            </button>
+            <button class="btn btn-dropped" id="btn-dropped" title="Dropped (4 / D)">
+                <span class="btn-icon">🗑️</span>
+                <span class="btn-text">Dropped</span>
+                <span class="btn-shortcut">4 / D</span>
+            </button>
+            <button class="btn btn-plan" id="btn-plan" title="Plan to Watch (5 / P)">
+                <span class="btn-icon">📌</span>
+                <span class="btn-text">Plan to Watch</span>
+                <span class="btn-shortcut">5 / P</span>
             </button>
         </div>
     </div>
@@ -113,7 +179,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261118T002200Z"></script>
+    <script src="app.js?v=20261224T193400Z"></script>
 </body>
 </html>
-

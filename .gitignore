@@ -1,5 +1,4 @@
 node_modules/
-watched.txt
 progress.json
 data/
 .env
@@ -7,3 +6,10 @@ data/
 .DS_Store
 data/anime_cache.json
 data/image_cache.json
+
+# myanimelist-manager subproject
+watched.xml
+personal/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anime ML Recommendations</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --border: #262b38;
+      --text: #e6e9f0;
+      --muted: #9aa3b2;
+      --accent: #6c8cff;
+      --pos: #34d399;
+      --neg: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    header {
+      max-width: 1200px;
+      margin: 0 auto 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    input[type="number"], input[type="text"], select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+    input[type="number"] {
+      width: 80px;
+    }
+    input[type="text"] {
+      width: 180px;
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger { background: #dc2626; }
+    button.secondary { background: var(--card); border: 1px solid var(--border); }
+    .grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      gap: 20px;
+      padding: 16px;
+    }
+    .card img {
+      width: 150px;
+      height: 215px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: #11131a;
+    }
+    .info { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+    .title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .title:hover { color: var(--accent); }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .scores { font-size: 0.88rem; font-weight: 600; }
+    .reasons {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      columns: 2 280px;
+      column-gap: 24px;
+    }
+    .reasons li { margin-bottom: 3px; break-inside: avoid; }
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+    .footer {
+      max-width: 1200px;
+      margin: 24px auto 0;
+      text-align: center;
+    }
+    .waiting {
+      max-width: 500px;
+      margin: 100px auto;
+      text-align: center;
+      color: var(--muted);
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 16px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Anime ML Recommendations</h1>
+      <div class="meta" id="stats">Loading model...</div>
+    </div>
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="Search..." onkeydown="if (event.key === 'Enter') reloadList()" />
+      <label class="meta">
+        Count:
+        <input type="number" id="limitInput" value="30" min="1" max="500" />
+      </label>
+      <label class="meta">
+        Taste Bias:
+        <input type="range" id="tasteBias" min="0" max="1" step="0.05" value="0.20" oninput="document.getElementById('biasVal').textContent = Number(this.value).toFixed(2)" onchange="reloadList()" />
+        <span id="biasVal">0.20</span>
+      </label>
+      <label class="meta">
+        Hidden Gems:
+        <input type="range" id="hiddenGems" min="0" max="1" step="0.05" value="0.00" oninput="document.getElementById('gemsVal').textContent = Number(this.value).toFixed(2)" onchange="reloadList()" />
+        <span id="gemsVal">0.00</span>
+      </label>
+      <label class="meta">
+        Familiarity:
+        <input type="range" id="familiarity" min="-1" max="1" step="0.05" value="0.00" oninput="document.getElementById('famVal').textContent = Number(this.value).toFixed(2)" onchange="reloadList()" />
+        <span id="famVal">0.00</span>
+      </label>
+      <label class="meta">
+        Continuations:
+        <select id="continuationsFilter" onchange="reloadList()">
+          <option value="all" selected>All</option>
+          <option value="only">Only Continuations</option>
+          <option value="none">No Continuations</option>
+        </select>
+      </label>
+      <label class="meta">
+        <input type="checkbox" id="watchlistFilter" onchange="reloadList()" />
+        Watchlist Only
+      </label>
+      <button onclick="reloadList()">Apply</button>
+    </div>
+  </header>
+
+  <div class="waiting" id="idleScreen" style="display:none">
+    <p>Model is not running yet.</p>
+    <button onclick="startModel()">Start Recommender</button>
+  </div>
+
+  <div class="waiting" id="waiting" style="display:none">
+    <div class="spinner"></div>
+    <div>Loading catalog &amp; training model...</div>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <div class="footer">
+    <button class="secondary" id="loadMoreBtn" onclick="loadMore()">Load More</button>
+  </div>
+
+  <script>
+    let offset = 0;
+    let total = 0;
+
+    function formatReason(text) {
+      const isNeg = text.includes("(-");
+      return `<li class="${isNeg ? "neg" : "pos"}">${text}</li>`;
+    }
+
+    function renderItems(items, append) {
+      const grid = document.getElementById("grid");
+      if (!append) grid.innerHTML = "";
+      for (const item of items) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const resSign = item.pred_residual >= 0 ? "+" : "";
+        card.innerHTML = `
+          <img src="${item.image_url || ""}" alt="${item.title}" loading="lazy" />
+          <div class="info">
+            <a class="title" href="${item.mal_url}" target="_blank" rel="noopener">${item.title}</a>
+            <div class="meta">${item.anime_type} · ${(item.genres || []).slice(0, 3).join(", ")}</div>
+            <div class="scores">
+              Pred: ${item.pred_rating.toFixed(2)} · MAL: ${item.mal_score ?? "N/A"} (${resSign}${item.pred_residual.toFixed(2)})
+            </div>
+            <ul class="reasons">
+              ${(item.reasons || []).map(formatReason).join("")}
+            </ul>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    async function startModel() {
+      document.getElementById("idleScreen").style.display = "none";
+      document.getElementById("waiting").style.display = "block";
+      await fetch("/api/start", { method: "POST" });
+      reloadList();
+    }
+
+    async function fetchBatch(append) {
+      const limit = Number(document.getElementById("limitInput").value) || 30;
+      const tasteBias = Number(document.getElementById("tasteBias").value) || 0;
+      const hiddenGems = Number(document.getElementById("hiddenGems").value) || 0;
+      const familiarity = Number(document.getElementById("familiarity").value) || 0;
+      const continuations = document.getElementById("continuationsFilter").value;
+      const watchlistOnly = document.getElementById("watchlistFilter").checked ? 1 : 0;
+      const q = encodeURIComponent(document.getElementById("searchInput").value.trim());
+      const res = await fetch(`/api/recommendations?limit=${limit}&offset=${offset}&exclude_shorts=0&taste_bias=${tasteBias}&hidden_gems=${hiddenGems}&familiarity=${familiarity}&continuations=${continuations}&watchlist=${watchlistOnly}&q=${q}`);
+      const data = await res.json();
+      if (!data.ready) {
+        if (data.status === "idle") {
+          document.getElementById("idleScreen").style.display = "block";
+          document.getElementById("waiting").style.display = "none";
+          document.getElementById("stats").textContent = "Waiting to start...";
+        } else {
+          document.getElementById("idleScreen").style.display = "none";
+          document.getElementById("waiting").style.display = "block";
+          setTimeout(() => fetchBatch(append), 500);
+        }
+        document.getElementById("loadMoreBtn").style.display = "none";
+        return;
+      }
+      document.getElementById("idleScreen").style.display = "none";
+      document.getElementById("waiting").style.display = "none";
+      total = data.total;
+      document.getElementById("stats").textContent =
+        `Showing ${Math.min(offset + data.items.length, total)} of ${total} candidates · 5-Fold NDCG@10: ${data.cv.ndcg_10}`;
+      renderItems(data.items, append);
+      offset += data.items.length;
+      document.getElementById("loadMoreBtn").style.display = offset < total ? "inline-block" : "none";
+    }
+
+    function reloadList() {
+      offset = 0;
+      fetchBatch(false);
+    }
+
+    function loadMore() {
+      fetchBatch(true);
+    }
+
+    async function shutdownServer() {
+      await fetch("/api/shutdown", { method: "POST" });
+      document.body.innerHTML = "<h2 style='text-align:center;margin-top:80px'>Server closed. You can close this tab.</h2>";
+    }
+
+    window.addEventListener("pagehide", () => {
+      navigator.sendBeacon("/api/shutdown");
+    });
+
+    reloadList();
+  </script>
+</body>
+</html>
